@@ -443,8 +443,12 @@ void readTrackBranch(TTree* tree, const char* name, Long64_t entry, std::vector<
 }
 } // namespace
 
-bool RawDataManager::nextTimeFrame()
+bool RawDataManager::nextTimeFrame(int tf)
 {
+  if(tf!=-1) {
+    mTimeFrameNo=tf;
+  }
+
   if (!mDataTree || mDataTree->GetEntry(mTimeFrameNo) <= 0 || !mTracklets || !mTrgRecords) {
     // loading time frame will fail at end of file
     return false;
@@ -500,7 +504,6 @@ bool RawDataManager::nextEvent()
       }
     }
   }
-
   buildTrackOverlays();
   mEventNo++;
   return true;
@@ -542,6 +545,7 @@ void projectTrack(const o2::track::TrackParCov& state, float bz, const RecoTrack
   constexpr int nSamples = 13; // 2.5 mm spacing across the 3 cm drift gap
   const double driftStart = -Geometry::camHght() / 2.;
   for (int layer = 0; layer < NLAYER; ++layer) {
+	  std::cout << "Layer:"<<layer<<std::endl;
     bool ok = false;
     auto nominal = state.getXYZGloAt(Geometry::getTime0(layer), bz, ok);
     if (!ok) {
@@ -553,6 +557,7 @@ void projectTrack(const o2::track::TrackParCov& state, float bz, const RecoTrack
     const int centralSector = o2::math_utils::angle2Sector(std::atan2(nominal.Y(), nominal.X()));
     // Include neighbouring sectors at chamber edges.
     for (int offset = -1; offset <= 1; ++offset) {
+	    std::cout << "OFFSET : " << offset << std::endl;
       const int sector = (centralSector + offset + NSECTOR) % NSECTOR;
       const float alpha = o2::math_utils::sector2Angle(sector);
       auto track = state;
@@ -600,6 +605,8 @@ void projectTrack(const o2::track::TrackParCov& state, float bz, const RecoTrack
           // Stay on the drift-region side of the transform's piecewise time map.
           const float x = std::min(float(driftX), std::nextafter(float(driftStart), -1.f));
           auto point = coordinates->Local2RCT(det, x, local.Y(), local.Z());
+          auto pointorig = coordinates->OrigLocal2RCT(det, x, local.Y(), local.Z());
+	  std::cout << "XX det:" << det << " prev:point " << previous[1] << ":"<< point[1] << " x:y:z::" << x << ":"<< local.Y() << ":"<< local.Z() << std::endl;
           if (!std::isfinite(point[1]) || point[1] < 0.f || point[1] >= pads->getNcols()) {
             previousRow = -1;
             continue;
@@ -612,6 +619,7 @@ void projectTrack(const o2::track::TrackParCov& state, float bz, const RecoTrack
             piece.time0 = previous[2];
             piece.pad1 = point[1];
             piece.time1 = point[2];
+	    std::cout << "xxx: " << previous[1] << ":"<< point[1] << " origlocal2rct:" << pointorig[1] << " num cols :" << pads->getNcols() << std::endl;
             output.push_back(piece);
           }
           previous = point;
@@ -627,10 +635,11 @@ void RawDataManager::buildTrackOverlays()
 {
   mRecoTracks.clear();
   if (mTracks.empty() && mTRDTracks.empty()) {
+	  std::cout << " mtracks.empty():" << mTracks.empty() << " mTRDTracks.empty():" << mTRDTracks.empty() << std::endl;
     return;
   }
-  const auto tfid = getTimeFrameInfo();
-  const bool hasTriggerTime = !tfid.isDummy();
+//  const auto tfid = getTimeFrameInfo();
+  const bool hasTriggerTime = !getTimeFrameInfo().isDummy();
   const float triggerTime = hasTriggerTime ? getTriggerTime() : 0.f;
   auto* geo = Geometry::instance();
   const bool canProject = std::isfinite(mTrackBz) && gGeoManager &&
@@ -648,9 +657,10 @@ void RawDataManager::buildTrackOverlays()
     }
     return info;
   };
-
+  //std::cout << " canProject:"<< canProject << " hasTriggerTime:" << hasTriggerTime << std::endl;
   if (canProject && hasTriggerTime) {
     const auto tofByTrack = indexTOFMatches(mITSTPCTOFMatches, TrackID::ITSTPC, mTracks.size());
+    //std::cout << " canProject:"<< canProject << " hasTriggerTime:" << hasTriggerTime << " mTracks.size():" << mTracks.size() << std::endl;
     for (size_t i = 0; i < mTracks.size(); ++i) {
       const auto& track = mTracks[i];
       const float time = track.getTimeMUS().getTimeStamp();
@@ -668,6 +678,7 @@ void RawDataManager::buildTrackOverlays()
   }
 
   const auto tofByTrack = indexTOFMatches(mTRDTOFMatches, TrackID::ITSTPCTRD, mTRDTracks.size());
+  //std::cout << " for triggerrecords : " << mTRDTrackTriggers.size() << std::endl;
   for (const auto& record : mTRDTrackTriggers) {
     if (record.getBCData() != mTriggerRecord.getBCData()) {
       continue;
@@ -675,8 +686,11 @@ void RawDataManager::buildTrackOverlays()
     const size_t first = record.getFirstTrack();
     const size_t count = record.getNumberOfTracks();
     if (first > mTRDTracks.size() || count > mTRDTracks.size() - first) {
-      continue;
+   //    std::cout << " continue .... if ("<<first<<" > " << mTRDTracks.size() <<" || " << count <<" > " << mTRDTracks.size() << " - " <<  first << std::endl;
+      continue; 
     }
+    //std::cout << " not ontinue .... if ("<<first<<" > " << mTRDTracks.size() <<" || " << count <<" > " << mTRDTracks.size() << " - " <<  first << std::endl;
+    //std::cout <<"for first and first+count" << std::endl;
     for (size_t i = first; i < first + count; ++i) {
       const auto& track = mTRDTracks[i];
       const auto* tof = tofByTrack[i];
@@ -685,6 +699,7 @@ void RawDataManager::buildTrackOverlays()
       if (canProject) {
         projectTrack(track.getOuterParam(), mTrackBz, info, mRecoTracks);
       }
+   //   std::cout <<"looping over layers" << std::endl;
       for (int layer = 0; layer < constants::NLAYER; ++layer) {
         const int index = track.getTrackletIndex(layer);
         const int firstTracklet = mTriggerRecord.getFirstTracklet();
@@ -697,6 +712,7 @@ void RawDataManager::buildTrackOverlays()
         attached.tracklet = (*mTracklets)[index];
         attached.detector = attached.tracklet.getDetector();
         attached.row = attached.tracklet.getPadRow();
+//	std::cout <<"pushing onto the back of RecoTracks" << std::endl;
         mRecoTracks.push_back(attached);
       }
     }
@@ -726,7 +742,7 @@ RawDataSpan RawDataManager::getEvent()
   return ev;
 }
 
-o2::dataformats::TFIDInfo RawDataManager::getTimeFrameInfo()
+o2::dataformats::TFIDInfo RawDataManager::getTimeFrameInfo() const
 {
   if (mTFIDs && mTimeFrameNo > 0 && mTimeFrameNo <= mTFIDs->size()) {
     return mTFIDs->at(mTimeFrameNo - 1);

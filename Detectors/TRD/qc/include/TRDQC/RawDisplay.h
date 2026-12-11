@@ -73,7 +73,7 @@ class PadRowDisplay : public RawDisplay
 {
  public:
   /// Pass a span from RawDataSpan::iterateByPadRow().
-  PadRowDisplay(RawDataSpan& rowData, TVirtualPad* pad = nullptr);
+  PadRowDisplay(RawDataSpan& rowData, int tf=0, int event=0,  TVirtualPad* pad = nullptr);
 };
 
 } // namespace o2::trd

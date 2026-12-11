@@ -50,6 +50,7 @@ CoordinateTransformer::CoordinateTransformer()
 std::array<float, 3> CoordinateTransformer::Local2RCT(int det, float x, float y, float z)
 {
   std::array<float, 3> rct;
+  std::cout << "Local2RCT(int det, float x, float y, float z)" << det <<":"<<x<<":"<<y<<":" << z << std::endl;
 
   auto padPlane = mGeo->getPadPlane((det) % 6, (det / 6) % 5);
 
@@ -63,6 +64,8 @@ std::array<float, 3> CoordinateTransformer::Local2RCT(int det, float x, float y,
 
   // the y-coordinate is calculated directly by the padPlane object
   rct[1] = padPlane->getPad(y, z);
+  std::cout << "padPlane->getPad("<<y<<","<<z<<")="<< padPlane->getPad(y, z) << std::endl;
+  std::cout << "coord local det:"<<det<< " y:" << y << " rct:"<< rct[1] << " originalrctlocal:" << y / padPlane->getWidthIPad() + 144. / 2. << " widthipad:"<< padPlane->getWidthIPad() << std::endl;
 
   // we calculate the time coordinate by hand
   if (x < -0.35) {
@@ -78,12 +81,15 @@ std::array<float, 3> CoordinateTransformer::Local2RCT(int det, float x, float y,
   // Correct for Lorentz angle, but only in the drift region. ExB in the anode region causes a small offset (ca. 0.1
   // pads) that is constant for all clusters in the drift region.
   rct[1] += (x + 0.35) * mExB;
+  std::cout << "coord local after exb correction det:"<<det<< " y:" << y << " rct:"<< rct[1] << " x:"<< x << " (x+0.35)*mExB:"  << (x+0.35)*mExB << " mExB:" << mExB << std::endl;
+  std::cout << "exit Local2RCT(int det, float x, float y, float z)" << det <<":"<<x<<":"<<y<<":" << z << std::endl;
   return rct;
 }
 
 std::array<float, 3> CoordinateTransformer::OrigLocal2RCT(int det, float x, float y, float z)
 {
   std::array<float, 3> rct;
+  std::cout << "OriginalLocal2RCT(int det, float x, float y, float z)" << det <<":"<<x<<":"<<y<<":" << z << std::endl;
 
   auto padPlane = mGeo->getPadPlane((det) % 6, (det / 6) % 5);
 
@@ -115,6 +121,7 @@ std::array<float, 3> CoordinateTransformer::OrigLocal2RCT(int det, float x, floa
 
   // simple conversion of pad / local y coordinate
   // ignore different width of outer pad
+  std::cout << "coord original det:"<<det<< " y:" << y << " widthipad:"<< padPlane->getWidthIPad() << " res:" << y / padPlane->getWidthIPad() + 144. / 2. << std::endl;
   rct[1] = y / padPlane->getWidthIPad() + 144. / 2.;
 
   // time coordinate
@@ -126,6 +133,7 @@ std::array<float, 3> CoordinateTransformer::OrigLocal2RCT(int det, float x, floa
     rct[2] = mT0 - 1.0 + fabs(x);
   }
 
+  std::cout << "exit OriginalLocal2RCT(int det, float x, float y, float z)" << det <<":"<<x<<":"<<y<<":" << z << std::endl;
   return rct;
 }
 

@@ -89,7 +89,7 @@ MCMDisplay::MCMDisplay(RawDataSpan& mcmdata, TVirtualPad* pad)
   }
 }
 
-PadRowDisplay::PadRowDisplay(RawDataSpan& rowData, TVirtualPad* pad)
+PadRowDisplay::PadRowDisplay(RawDataSpan& rowData, int tf, int event, TVirtualPad* pad)
   : RawDisplay(rowData, pad)
 {
   int detector = -1, row = -1;
@@ -129,10 +129,10 @@ PadRowDisplay::PadRowDisplay(RawDataSpan& rowData, TVirtualPad* pad)
     throw std::invalid_argument("PadRowDisplay requires a non-empty pad-row span");
   }
 
-  mName = Form("det%03d_row%02d", detector, row);
-  mDesc = Form("Detector %02d_%d_%d (%03d) - Pad row %d",
+  mName = Form("det%03d_row%02dtf%02de%0d", detector, row,tf,event);
+  mDesc = Form("Detector %02d_%d_%d (%03d) - Pad row %d TF: %d E: %d",
                HelperMethods::getSector(detector), HelperMethods::getStack(detector),
-               HelperMethods::getLayer(detector), detector, row);
+               HelperMethods::getLayer(detector), detector, row, tf, event);
   mFirstPad = 0;
   mLastPad = constants::NCOLUMN;
   createDigitHistogram(1200);
@@ -189,6 +189,7 @@ void RawDisplay::drawTracklets()
 void RawDisplay::drawRecoTracks(o2::dataformats::GlobalTrackID::mask_t sources)
 {
   if (!mPad || !mDigitsHisto || mDataSpan.recoTracks.empty()) {
+    std::cout << "Either mPad is invalid, mDigitsHisto is invalid or mDataSpan.recoTracks.empty():"<< mDataSpan.recoTracks.empty() << std::endl;
     return;
   }
   mPad->cd();
@@ -198,6 +199,7 @@ void RawDisplay::drawRecoTracks(o2::dataformats::GlobalTrackID::mask_t sources)
   std::array<TLine*, 4> examples{};
   TLegend legend(0.12, 0.74, 0.42, 0.89);
   const auto* axis = mDigitsHisto->GetXaxis();
+  std::cout << "About to try display : " << mDataSpan.recoTracks.size() << " recoTracks" << std::endl;
   for (const auto& track : mDataSpan.recoTracks) {
     const bool showTOF = track.hasTOF && sources[track.tofMatch.getSource()];
     if (!showTOF && (!track.parentAssociated || !sources[track.track.getSource()])) {

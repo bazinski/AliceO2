@@ -141,11 +141,11 @@ class RawDataManager
   /// Half-width in microseconds for ITS-TPC(-TOF) trigger association.
   void setTrackTimeWindow(float halfWidth) { mTrackTimeWindow = halfWidth; }
 
-  bool nextTimeFrame();
+  bool nextTimeFrame(int tf=-1);
   bool nextEvent();
 
   /// access time frame info
-  o2::dataformats::TFIDInfo getTimeFrameInfo();
+  o2::dataformats::TFIDInfo getTimeFrameInfo() const;
 
   std::vector<o2::dataformats::TrackTPCITS>* getTimeFrameTracks() { return mITSTPCTree ? &mTracks : nullptr; }
 
@@ -164,13 +164,13 @@ class RawDataManager
 
  private:
   // access to TRD digits and tracklets
-  TFile* mMainFile{0}; // the main trdtracklets.root file
-  TTree* mDataTree{0}; // tree and friends from digits, tracklets files
+  TFile* mMainFile{nullptr}; // the main trdtracklets.root file
+  TTree* mDataTree{nullptr}; // tree and friends from digits, tracklets files
                        //  TTreeReader* mDataReader{0};
 
-  std::vector<o2::trd::Digit>* mDigits{0};
-  std::vector<o2::trd::Tracklet64>* mTracklets{0};
-  std::vector<o2::trd::TriggerRecord>* mTrgRecords{0};
+  std::vector<o2::trd::Digit>* mDigits{nullptr};
+  std::vector<o2::trd::Tracklet64>* mTracklets{nullptr};
+  std::vector<o2::trd::TriggerRecord>* mTrgRecords{nullptr};
 
   // access tracks
   std::vector<std::unique_ptr<TFile>> mTrackFiles; //!

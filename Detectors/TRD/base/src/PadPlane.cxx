@@ -151,9 +151,11 @@ double PadPlane::getPad(double y, double z) const
   // TODO come back and find why this assert fails on mac arm.
   // assert(!(pad < 0.0 || pad > double(mNcols)));
   if (pad < 0.0) {
+	    printf("pad is outside : %f\n",pad);
     pad = 0;
   } else {
     if (pad > double(mNcols)) {
+	    printf("pad is outside : %f ncols %f\n",pad, (double)mNcols);
       pad = mNcols;
     }
   }
